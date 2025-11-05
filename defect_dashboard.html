@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Fabric Quality Grading Dashboard</title>
+    <!-- Load Tailwind CSS for modern styling -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        /* Custom styles for the visual grade indicators */
+        .grade-indicator {
+            padding: 0.5rem 1rem;
+            border-radius: 9999px;
+            font-weight: bold;
+            display: inline-block;
+            transition: all 0.3s ease;
+        }
+        .grade-A { background-color: #10B981; color: white; } /* Green */
+        .grade-B { background-color: #FBBF24; color: black; } /* Amber/Yellow */
+        .grade-C { background-color: #EF4444; color: white; } /* Red */
+    </style>
+</head>
+<body class="min-h-screen p-6 md:p-12 text-gray-800 bg-gray-50 font-sans">
+
+    <div class="max-w-4xl mx-auto">
+        <!-- Header -->
+        <header class="text-center mb-10">
+            <h1 class="text-4xl md:text-5xl font-extrabold text-blue-800">
+                AI Fabric Quality Grading System
+            </h1>
+            <p class="mt-2 text-xl text-gray-500">
+                Real-time prediction and QMS action plan based on production parameters.
+            </p>
+        </header>
+
+        <div class="bg-white p-8 rounded-xl shadow-2xl border-t-4 border-blue-600">
+            <h2 class="text-2xl font-semibold mb-6 text-gray-700">Input Production Parameters</h2>
+            
+            <form id="predictionForm" class="grid grid-cols-1 md:grid-cols-2 gap-6">
+
+                <!-- Line ID (String) -->
+                <div>
+                    <label for="Line_ID" class="block text-sm font-medium text-gray-700">Production Line ID</label>
+                    <input type="text" id="Line_ID" value="L-42" required
+                           class="mt-1 block w-full rounded-lg border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 p-3 border">
+                </div>
+
+                <!-- Machine Setting RPM (Number) -->
+                <div>
+                    <label for="Machine_Setting_RPM" class="block text-sm font-medium text-gray-700">Machine Setting (RPM)</label>
+                    <input type="number" id="Machine_Setting_RPM" value="900" min="600" max="1200" step="10" required
+                           class="mt-1 block w-full rounded-lg border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 p-3 border">
+                </div>
+
+                <!-- Temperature (Number) -->
+                <div>
+                    <label for="Temperature_C" class="block text-sm font-medium text-gray-700">Temperature (°C)</label>
+                    <input type="number" id="Temperature_C" value="30.0" min="25.0" max="35.0" step="0.1" required
+                           class="mt-1 block w-full rounded-lg border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 p-3 border">
+                </div>
+
+                <!-- Humidity (Number) -->
+                <div>
+                    <label for="Humidity_Percent" class="block text-sm font-medium text-gray-700">Humidity (%)</label>
+                    <input type="number" id="Humidity_Percent" value="75" min="60" max="95" step="1" required
+                           class="mt-1 block w-full rounded-lg border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 p-3 border">
+                </div>
+
+                <!-- Machine Age (Number) -->
+                <div>
+                    <label for="Machine_Age_Years" class="block text-sm font-medium text-gray-700">Machine Age (Years)</label>
+                    <input type="number" id="Machine_Age_Years" value="3" min="1" max="5" step="1" required
+                           class="mt-1 block w-full rounded-lg border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 p-3 border">
+                </div>
+
+                <!-- Material Density (Number) -->
+                <div>
+                    <label for="Material_Density" class="block text-sm font-medium text-gray-700">Material Density (kg/m³)</label>
+                    <input type="number" id="Material_Density" value="1.0" min="0.8" max="1.2" step="0.01" required
+                           class="mt-1 block w-full rounded-lg border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 p-3 border">
+                </div>
+                
+                <div class="md:col-span-2 mt-4">
+                    <button type="submit" id="predictButton"
+                            class="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 px-4 rounded-lg shadow-md transition duration-200">
+                        Get Real-Time Quality Grade
+                    </button>
+                </div>
+            </form>
+        </div>
+
+        <!-- Output Area -->
+        <div id="results" class="mt-8 bg-white p-8 rounded-xl shadow-2xl border-t-4 border-green-600 hidden">
+            <h2 class="text-2xl font-semibold mb-6 text-gray-700">Prediction & QMS Action</h2>
+            
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <!-- Predicted Grade -->
+                <div class="p-4 bg-gray-100 rounded-lg">
+                    <p class="text-sm font-medium text-gray-500">Predicted Grade</p>
+                    <div id="predictedGrade" class="mt-1 text-4xl font-extrabold text-blue-900">
+                        <span id="gradeDisplay" class="grade-indicator grade-A">A</span>
+                    </div>
+                </div>
+
+                <!-- Severity Level -->
+                <div class="p-4 bg-gray-100 rounded-lg">
+                    <p class="text-sm font-medium text-gray-500">Severity Level</p>
+                    <p id="severityLevel" class="mt-1 text-2xl font-bold text-green-600">LOW</p>
+                </div>
+
+                <!-- Confidence -->
+                <div class="p-4 bg-gray-100 rounded-lg">
+                    <p class="text-sm font-medium text-gray-500">Confidence Score</p>
+                    <p id="confidenceScore" class="mt-1 text-2xl font-bold text-gray-700">0.95</p>
+                </div>
+
+                <!-- Line ID -->
+                <div class="p-4 bg-gray-100 rounded-lg">
+                    <p class="text-sm font-medium text-gray-500">Line ID</p>
+                    <p id="lineIdOutput" class="mt-1 text-2xl font-bold text-gray-700">L-42</p>
+                </div>
+            </div>
+
+            <!-- Action Plan -->
+            <div class="mt-6 p-6 bg-blue-50 rounded-lg border-l-4 border-blue-500">
+                <p class="text-lg font-semibold text-blue-700">Recommended Action Plan:</p>
+                <p id="actionPlan" class="mt-2 text-gray-700 font-medium">Routine inspection passed. Send fabric to finishing.</p>
+            </div>
+            
+            <!-- Factory Log Message -->
+            <div id="logMessage" class="mt-4 text-xs text-gray-400">
+                The result has been logged to the simulated Factory QMS System. Check your console for details.
+            </div>
+        </div>
+
+        <!-- Error/Loading Messages -->
+        <div id="message" class="mt-8 p-4 rounded-lg text-center font-medium hidden"></div>
+
+    </div>
+
+    <script>
+        const form = document.getElementById('predictionForm');
+        const resultsDiv = document.getElementById('results');
+        const messageDiv = document.getElementById('message');
+        const predictButton = document.getElementById('predictButton');
+
+        form.addEventListener('submit', async function(event) {
+            event.preventDefault();
+            
+            messageDiv.classList.add('hidden');
+            predictButton.disabled = true;
+            predictButton.textContent = 'Analyzing...';
+            
+            try {
+                // 1. Collect data from the form
+                const data = {
+                    Line_ID: document.getElementById('Line_ID').value,
+                    Machine_Setting_RPM: parseFloat(document.getElementById('Machine_Setting_RPM').value),
+                    Temperature_C: parseFloat(document.getElementById('Temperature_C').value),
+                    Humidity_Percent: parseFloat(document.getElementById('Humidity_Percent').value),
+                    Machine_Age_Years: parseFloat(document.getElementById('Machine_Age_Years').value),
+                    Material_Density: parseFloat(document.getElementById('Material_Density').value),
+                };
+
+                // 2. Call the Flask API
+                const response = await fetch('http://127.0.0.1:5000/api/grade_fabric', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify(data),
+                });
+
+                const result = await response.json();
+
+                if (!response.ok) {
+                    messageDiv.textContent = `Error: ${result.error || 'Server responded with an error.'}`;
+                    messageDiv.className = 'mt-8 p-4 bg-red-100 text-red-700 rounded-lg text-center font-medium';
+                    messageDiv.classList.remove('hidden');
+                    resultsDiv.classList.add('hidden');
+                    return;
+                }
+
+                // 3. Update the dashboard with results
+                const grade = result.Predicted_Grade;
+                const severity = result.Severity;
+
+                document.getElementById('lineIdOutput').textContent = result.Line_ID;
+                document.getElementById('confidenceScore').textContent = result.Confidence;
+                document.getElementById('severityLevel').textContent = severity;
+                document.getElementById('actionPlan').textContent = result.Recommended_Action;
+                
+                // Update the visual grade indicator
+                const gradeDisplay = document.getElementById('gradeDisplay');
+                gradeDisplay.textContent = grade;
+                gradeDisplay.className = `grade-indicator grade-${grade}`;
+
+                // Update results border color based on severity
+                if (severity === 'CRITICAL') {
+                    resultsDiv.className = 'mt-8 bg-white p-8 rounded-xl shadow-2xl border-t-4 border-red-600';
+                    document.getElementById('severityLevel').className = 'mt-1 text-2xl font-bold text-red-600';
+                } else if (severity === 'MEDIUM') {
+                    resultsDiv.className = 'mt-8 bg-white p-8 rounded-xl shadow-2xl border-t-4 border-yellow-600';
+                    document.getElementById('severityLevel').className = 'mt-1 text-2xl font-bold text-yellow-600';
+                } else {
+                    resultsDiv.className = 'mt-8 bg-white p-8 rounded-xl shadow-2xl border-t-4 border-green-600';
+                    document.getElementById('severityLevel').className = 'mt-1 text-2xl font-bold text-green-600';
+                }
+                
+                resultsDiv.classList.remove('hidden');
+
+
+            } catch (error) {
+                messageDiv.textContent = `Could not connect to API: ${error.message}. Ensure 'python app.py' is running.`;
+                messageDiv.className = 'mt-8 p-4 bg-red-100 text-red-700 rounded-lg text-center font-medium';
+                messageDiv.classList.remove('hidden');
+                resultsDiv.classList.add('hidden');
+            } finally {
+                predictButton.disabled = false;
+                predictButton.textContent = 'Get Real-Time Quality Grade';
+            }
+        });
+    </script>
+</body>
+</html>
